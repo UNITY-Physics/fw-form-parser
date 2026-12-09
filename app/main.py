@@ -903,10 +903,14 @@ def run_csv_parser(context, api_key):
         filters= f'quality_{contrast}|quality_AXI_{contrast}|quality_SAG_{contrast}|quality_COR_{contrast}'
         df_filtered = merged_df.filter(regex=filters)
         qc_columns = df_filtered.columns.tolist()
+        # quality_{contrast} without an orientation only has a value when a series label
+        # simplifies to the bare contrast, so it is blank on most sessions. Leave it out of
+        # the "incomplete" check, as session_level.py already does.
+        required_columns = [c for c in qc_columns if c != f'quality_{contrast}']
 
         # Function is defined here to determine the QC status
         def determine_qc_status(row):
-            if row[qc_columns].isnull().any() and contrast  == "T2":
+            if row[required_columns].isnull().any() and contrast  == "T2":
                 return 'incomplete'
             elif all(val == 'good' for val in row[qc_columns].fillna('good')):
                 return 'passed'
